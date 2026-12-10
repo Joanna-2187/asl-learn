@@ -1,18 +1,21 @@
 import { useRef, useState } from 'react'
+import type { Sign } from '../data/signs.ts'
 
-function PrimaryMedia({ letter }: { letter: string }) {
+function PrimaryMedia({ sign, mirrored, onMissing }: { sign: Sign; mirrored: boolean; onMissing?: () => void }) {
+  const flipStyle = mirrored ? { transform: 'scaleX(-1)' } : undefined
   const [imageError, setImageError] = useState(false)
   const [imageExt, setImageExt] = useState<'svg' | 'png'>('png')
   const [videoError, setVideoError] = useState(false)
-  const base = `/references/${letter}`
+  const base = sign.refBase
 
 
   if (!imageError) {
     return (
       <img
         src={`${base}.${imageExt}`}
-        alt={`ASL reference for letter ${letter}`}
+        alt={`ASL reference for ${sign.label}`}
         className={`h-48 w-full rounded-lg border border-slate-700 object-contain ${imageExt === 'svg' ? 'bg-white p-2' : 'bg-slate-900'}`}
+        style={flipStyle}
         onError={() => (imageExt === 'svg' ? setImageExt('png') : setImageError(true))}
       />
     )
@@ -22,31 +25,48 @@ function PrimaryMedia({ letter }: { letter: string }) {
       <video
         src={`${base}.mp4`}
         className="h-48 w-full rounded-lg border border-slate-700 bg-slate-900 object-contain"
+        style={flipStyle}
         controls
         playsInline
         muted
         loop
-        onError={() => setVideoError(true)}
+        onError={() => {
+          setVideoError(true)
+          onMissing?.()
+        }}
       />
     )
   }
   return (
     <div className="flex h-48 w-full items-center justify-center rounded-lg border border-dashed border-slate-700 bg-slate-900/60 px-4 text-center text-sm text-slate-400">
-      No reference media found at <code className="mx-1 text-slate-300">public/references/{letter}.png</code> or <code className="mx-1 text-slate-300">.mp4</code>. Use the guidance below.
+      No reference media found at <code className="mx-1 text-slate-300">public{base}.png</code> or <code className="mx-1 text-slate-300">.mp4</code>. Use the guidance below.
     </div>
   )
 }
 
 /** Remounts per letter so slider position and load errors reset without effects. */
-export function ReferenceMedia({ letter }: { letter: string }) {
-  return <ReferenceSlider key={letter} letter={letter} />
+export function ReferenceMedia({ sign }: { sign: Sign }) {
+  return <ReferenceSlider key={sign.letter} sign={sign} />
 }
 
-function ReferenceSlider({ letter }: { letter: string }) {
-  const [gifError, setGifError] = useState(false)
+function ReferenceSlider({ sign }: { sign: Sign }) {
+  // Extra slide: the animated example (asl.gs) for the alphabet, a black-and-white drawing for numbers.
+  // A missing file (10 has no drawing) just hides the slide.
+  const secondary = sign.category === 'alphabet'
+    ? { src: `/references/secondary/${sign.letter}.gif`, bg: 'bg-black', caption: 'Animated example · asl.gs (Dr. Bill Vicars)', alt: `Animated fingerspelling of ${sign.label}` }
+    : sign.category === 'numbers'
+      ? { src: `${sign.refBase.replace('/numbers/', '/numbers/line/')}.png`, bg: 'bg-white p-2', caption: 'Black-and-white drawing · EnchantedLearning.com', alt: `Line drawing of ASL ${sign.label}` }
+      : null
+  const [gifError, setGifError] = useState(secondary === null)
+  // Numbers lead with the drawing; the photo follows and is dropped if it doesn't exist (0 has none).
+  const drawingFirst = sign.category === 'numbers'
+  const [primaryMissing, setPrimaryMissing] = useState(false)
   const [index, setIndex] = useState(0)
+  const [mirrored, setMirrored] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
-  const slides = gifError ? 1 : 2
+  const showPrimary = !(drawingFirst && primaryMissing)
+  const showSecondary = !gifError && secondary !== null
+  const slides = Number(showPrimary) + Number(showSecondary)
 
 
   const goTo = (i: number) => {
@@ -59,6 +79,16 @@ function ReferenceSlider({ letter }: { letter: string }) {
 
   return (
     <div>
+      <div className="mb-2 flex justify-end">
+        <button
+          type="button"
+          aria-pressed={mirrored}
+          onClick={() => setMirrored((m) => !m)}
+          className={`rounded-md border px-2 py-1 text-xs ${mirrored ? 'border-sky-400 bg-sky-500/20 text-sky-200' : 'border-slate-700 text-slate-300'}`}
+        >
+          ⇋ Mirror
+        </button>
+      </div>
       <div
         ref={scroller}
         className="flex snap-x snap-mandatory overflow-x-auto rounded-lg [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -67,18 +97,21 @@ function ReferenceSlider({ letter }: { letter: string }) {
           setIndex(Math.round(el.scrollLeft / el.clientWidth))
         }}
       >
-        <div className="w-full shrink-0 snap-center">
-          <PrimaryMedia letter={letter} />
-        </div>
-        {!gifError && (
-          <figure className="w-full shrink-0 snap-center">
+        {showPrimary && (
+          <div className={`w-full shrink-0 snap-center ${drawingFirst ? 'order-2' : ''}`}>
+            <PrimaryMedia sign={sign} mirrored={mirrored} onMissing={drawingFirst ? () => setPrimaryMissing(true) : undefined} />
+          </div>
+        )}
+        {showSecondary && secondary && (
+          <figure className={`w-full shrink-0 snap-center ${drawingFirst ? 'order-1' : ''}`}>
             <img
-              src={`/references/secondary/${letter}.gif`}
-              alt={`Animated fingerspelling of ${letter}`}
-              className="h-48 w-full rounded-lg border border-slate-700 bg-black object-contain"
+              src={secondary.src}
+              alt={secondary.alt}
+              className={`h-48 w-full rounded-lg border border-slate-700 object-contain ${secondary.bg}`}
+              style={mirrored ? { transform: 'scaleX(-1)' } : undefined}
               onError={() => setGifError(true)}
             />
-            <figcaption className="mt-1 text-center text-xs text-slate-500">Animated example · asl.gs (Dr. Bill Vicars)</figcaption>
+            <figcaption className="mt-1 text-center text-xs text-slate-500">{secondary.caption}</figcaption>
           </figure>
         )}
       </div>

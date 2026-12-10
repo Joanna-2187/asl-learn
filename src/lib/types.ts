@@ -6,15 +6,16 @@ export interface Point3D {
 
 export type LandmarkList = Point3D[]
 
+/** Unique sign id. Alphabet signs use the bare letter ('A'); other categories use 'category:slug' (e.g. 'numbers:1'). */
 export interface LetterTarget {
   letter: string
   label: string
   description: string
-  handshapeTip: string
-  palmTip: string
+  handshapeTip?: string
+  palmTip?: string
   referenceImage?: string
   referenceVideo?: string
-  /** Motion letters (J, Z) are practised with the reference only; no automatic scoring yet. */
+  /** Self-graded signs (J, Z and every non-alphabet sign) are practised with the reference only; no automatic scoring yet. */
   motion?: boolean
 }
 
@@ -62,3 +63,15 @@ export interface LetterProgress {
 }
 
 export type ProgressMap = Record<string, LetterProgress>
+
+/** What you write in a category data file; signs.ts turns it into a full Sign. */
+export interface SignDef {
+  /** Short unique name inside its category, also the reference file name (public/references/<category>/<slug>.png). */
+  slug: string
+  label: string
+  description: string
+  handshapeTip?: string
+  palmTip?: string
+  /** True when the camera can score this sign. Everything else is self-graded. */
+  scored?: boolean
+}

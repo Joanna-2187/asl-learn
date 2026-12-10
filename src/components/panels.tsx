@@ -46,14 +46,14 @@ export function CameraPanel({ cam }: { cam: CameraScoring }) {
   )
 }
 
-/** Live pass/try-again readout. Motion letters (J, Z) show a note instead of a score. */
+/** Live pass/try-again readout. Self-graded signs (J, Z and non-alphabet signs) show a note instead of a score. */
 export function FeedbackCard({ target, score }: { target: LetterTarget; score: ScoreResult }) {
   if (target.motion) {
     return (
       <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-        <h2 className="mb-2 text-lg font-medium text-white">Feedback for {target.letter}</h2>
+        <h2 className="mb-2 text-lg font-medium text-white">Feedback for {target.label}</h2>
         <p className="text-sm text-slate-300">
-          {target.letter} is a motion letter, so it isn’t scored automatically yet. Watch the animated example, sign it in front of the camera,
+          {target.label} isn’t scored automatically yet. Study the reference, sign it in front of the camera,
           and judge your own attempt.
         </p>
       </div>
@@ -62,7 +62,7 @@ export function FeedbackCard({ target, score }: { target: LetterTarget; score: S
   return (
     <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-lg font-medium text-white">Feedback for {target.letter}</h2>
+        <h2 className="text-lg font-medium text-white">Feedback for {target.label}</h2>
         <span
           className={`rounded-full px-3 py-1 text-sm font-semibold ${score.pass ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-200'}`}
         >

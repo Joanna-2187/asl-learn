@@ -28,4 +28,14 @@ Record of changes made with Claude Code.
 
 - Removed the old scorer, unused geometry helpers, per-letter finger and palm data, and unused files. Simplified the README.
 
+## 6. Numbers
 
+- **Kaggle dataset (rejected):** tried the Kaggle ASL hand-signs images for 0-9. They have skeletons drawn on them and look stretched; hands were found in only 17% even after cleaning, and most digits had 0-1 usable images. Nothing from it is in the app.
+- **Cards for 0-10:** `src/data/numbers.ts` holds a description per number. Photos for 1-10 were cropped from a supplied sheet into `public/references/numbers/`.
+- **Two reference slides:** the black-and-white drawing comes first, then the photo (`ReferenceMedia.tsx`). The drawings are cropped Enchanted Learning flashcards in `public/references/numbers/line/`, rotated upright and scaled to match the alphabet images. Check that site's terms before sharing the app publicly. 10 has no drawing; 0 has no photo. A missing slide hides itself.
+- **Camera feedback:** signs are self-graded unless their data file says `scored: true`; all of 0-10 now are.
+  - 1-9: rules in `src/scoring/numberScore.ts` (which fingers are up or curled, which fingertip the thumb touches, all relative to palm size), because there is no landmark dataset for digits. Hints say what to change, for example "curl your ring finger down".
+  - 0: reuses the letter O template.
+  - 10: thumbs-up (fingers curled, thumb out) plus a twist; the thumb direction must swing at least 30 degrees within 1.5 seconds (`createTenScorer`).
+- **Tests:** `numberScore.test.ts` uses real hand landmarks taken from the reference photos (`numberFixtures.json`). Each number passes its own photo and fails every other number's.
+- **Not verified:** thresholds come from one photo per number, and 10's twist from a simulated rotation. Nothing was tried with a live camera or other hands, so expect to tune the constants at the top of `numberScore.ts`.

@@ -1,4 +1,4 @@
-import { LETTER_ORDER } from '../data/letters.ts'
+import { SIGN_ORDER } from '../data/signs.ts'
 import type { AttemptRecord, LetterProgress, ProgressMap, StoredCard } from './types.ts'
 
 export const PROGRESS_SCHEMA_VERSION = 2
@@ -66,7 +66,7 @@ export function migrateProgress(input: unknown): ProgressMap {
   const source =
     typeof o.schemaVersion === 'number' && o.letters && typeof o.letters === 'object' ? (o.letters as Record<string, unknown>) : o
   const out: ProgressMap = {}
-  for (const letter of LETTER_ORDER) {
+  for (const letter of SIGN_ORDER) {
     const clean = cleanLetter(source[letter])
     if (clean) out[letter] = clean
   }
@@ -122,15 +122,15 @@ export function getLetterProgress(progress: ProgressMap, letter: string): Letter
   return progress[letter] ?? emptyProgress(letter)
 }
 
-export function getOverallStats(progress: ProgressMap): { practiced: number; passed: number; total: number } {
+export function getOverallStats(progress: ProgressMap, ids: string[] = SIGN_ORDER): { practiced: number; passed: number; total: number } {
   let practiced = 0
   let passed = 0
-  for (const letter of LETTER_ORDER) {
+  for (const letter of ids) {
     const p = progress[letter]
     if (p && p.attempts > 0) practiced += 1
     if (p && p.passes > 0) passed += 1
   }
-  return { practiced, passed, total: LETTER_ORDER.length }
+  return { practiced, passed, total: ids.length }
 }
 
 export function exportProgress(progress: ProgressMap): string {

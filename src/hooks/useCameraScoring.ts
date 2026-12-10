@@ -6,6 +6,7 @@ import { HAND_CONNECTIONS } from '../lib/geometry.ts'
 import type { Settings } from '../lib/settings.ts'
 import type { LetterTarget, Point3D, ScoreResult } from '../lib/types.ts'
 import { scoreWithFeatures } from '../scoring/featureScore.ts'
+import { createTenScorer, scoreNumber } from '../scoring/numberScore.ts'
 import { useHandLandmarker } from './useHandLandmarker.ts'
 
 const TEMPLATES = templatesJson as unknown as TemplateSet
@@ -94,6 +95,11 @@ function drawGhost(ctx: CanvasRenderingContext2D, user: Point3D[], ghost: Ghost,
   ctx.restore()
 }
 
+/** A new reading must hold this long before the on-screen feedback follows it. */
+const STABLE_MS = 500
+/** Once feedback is on screen it stays at least this long, so it can be read. */
+const MIN_HOLD_MS = 1500
+
 function scoreKey(s: ScoreResult): string {
   return [s.handDetected, s.pass, s.handshape.ok, s.handshape.message, s.lookalike?.ok, s.lookalike?.message].join('|')
 }
@@ -122,6 +128,9 @@ export function useCameraScoring(target: LetterTarget, settings: Settings): Came
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const scoreRef = useRef<ScoreResult>(NO_HAND)
   const keyRef = useRef('')
+  /** What the user is shown lags the live score so the text doesn't flicker with every frame. */
+  const pendingRef = useRef<{ key: string; since: number } | null>(null)
+  const shownAtRef = useRef(0)
   const rafRef = useRef<number | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const lastVideoTimeRef = useRef(-1)
@@ -167,12 +176,33 @@ export function useCameraScoring(target: LetterTarget, settings: Settings): Came
   const { leftHand, ghost: ghostOn } = settings
   useEffect(() => {
     const ghost = ghostOn ? TEMPLATES.ghosts?.[target.letter] : undefined
+    // 10 is a motion, so its scorer keeps a short history of the hand between frames.
+    const tenScorer = target.letter === 'numbers:10' ? createTenScorer() : null
+
+    // New target or settings: show the first reading right away.
+    keyRef.current = ''
+    pendingRef.current = null
 
     function publish(next: ScoreResult) {
+      // Submit buttons read the instant score; only the displayed feedback is smoothed.
       scoreRef.current = next
       const key = scoreKey(next)
-      if (key !== keyRef.current) {
+      const now = performance.now()
+      if (key === keyRef.current) {
+        pendingRef.current = null
+        return
+      }
+      if (keyRef.current === '') {
         keyRef.current = key
+        shownAtRef.current = now
+        setScore(next)
+        return
+      }
+      if (pendingRef.current?.key !== key) pendingRef.current = { key, since: now }
+      if (now - pendingRef.current.since >= STABLE_MS && now - shownAtRef.current >= MIN_HOLD_MS) {
+        keyRef.current = key
+        shownAtRef.current = now
+        pendingRef.current = null
         setScore(next)
       }
     }
@@ -199,8 +229,15 @@ export function useCameraScoring(target: LetterTarget, settings: Settings): Came
             }
 
             const points = world ?? lm
-            if (!points) publish(NO_HAND)
+            if (!points) {
+              tenScorer?.(null, now)
+              publish(NO_HAND)
+            } else if (tenScorer) publish(tenScorer(points, now))
             else if (target.motion) publish(MOTION_NOTE)
+            else if (target.letter === 'numbers:0') {
+              // 0 is the same handshape as the letter O.
+              publish(scoreWithFeatures(points, { ...target, letter: 'O' }, TEMPLATES, { leftHand }))
+            } else if (target.letter.startsWith('numbers:')) publish(scoreNumber(points, target.letter.slice('numbers:'.length)))
             else publish(scoreWithFeatures(points, target, TEMPLATES, { leftHand }))
           } catch {
             // Ignore transient detection errors (e.g. during teardown).

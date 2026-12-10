@@ -5,7 +5,9 @@ import type { FeatureVector } from './features.ts'
 
 /** Letters that are easy to confuse; a pass must beat these by the template's margin. */
 export const CONFUSABLE: Record<string, string[]> = {
-  A: ['S', 'E', 'T', 'M', 'N'],
+  // S, M and N are left out on purpose: in practice A is just a fist and looks nearly identical to them on camera,
+  // so A only has to fit its own shape.
+  A: ['E', 'T'],
   S: ['A', 'E', 'T', 'M', 'N'],
   E: ['A', 'S', 'T', 'M', 'N'],
   T: ['A', 'S', 'E', 'M', 'N'],

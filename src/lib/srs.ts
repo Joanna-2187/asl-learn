@@ -1,6 +1,6 @@
 import { Rating, createEmptyCard, fsrs } from 'ts-fsrs'
 import type { Card, Grade } from 'ts-fsrs'
-import { LETTER_ORDER } from '../data/letters.ts'
+import { SIGN_ORDER } from '../data/signs.ts'
 import type { ProgressMap, StoredCard } from './types.ts'
 
 export const REVIEW_SESSION_CAP = 15
@@ -55,7 +55,7 @@ export function gradeFromResult(pass: boolean, margin: number | undefined, secon
 export function buildReviewQueue(progress: ProgressMap, now = new Date(), cap = REVIEW_SESSION_CAP): string[] {
   const due: { letter: string; due: number }[] = []
   const fresh: string[] = []
-  for (const letter of LETTER_ORDER) {
+  for (const letter of SIGN_ORDER) {
     const card = progress[letter]?.card
     if (!card) fresh.push(letter)
     else if (new Date(card.due).getTime() <= now.getTime()) due.push({ letter, due: new Date(card.due).getTime() })

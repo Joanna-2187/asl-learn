@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { LETTERS_BY_ID } from '../data/letters.ts'
+import { SIGNS_BY_ID } from '../data/signs.ts'
 import { useCameraScoring } from '../hooks/useCameraScoring.ts'
 import { CONFUSABLE_GROUPS } from '../scoring/classify.ts'
 import { loadProgress, recordAttempt } from '../lib/progress.ts'
@@ -43,7 +43,7 @@ export function SessionView({ kind }: { kind: Kind }) {
   const shownAt = useRef(0)
 
   const letter = queue?.[index] ?? 'A'
-  const target = LETTERS_BY_ID[letter]
+  const target = SIGNS_BY_ID[letter]
   const cam = useCameraScoring(target, settings)
   const dueCount = useMemo(() => buildReviewQueue(progress).length, [progress])
   const done = queue !== null && index >= queue.length
@@ -151,7 +151,7 @@ export function SessionView({ kind }: { kind: Kind }) {
           <ul className="mb-4 flex flex-wrap gap-2 text-sm">
             {outcomes.map((o, i) => (
               <li key={i} className={`rounded-md px-2.5 py-1 ${o.pass ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-200'}`}>
-                {o.letter}
+                {SIGNS_BY_ID[o.letter]?.label ?? o.letter}
                 {o.grade ? ` · ${GRADE_LABEL[o.grade]}` : ''}
               </li>
             ))}
@@ -182,11 +182,11 @@ export function SessionView({ kind }: { kind: Kind }) {
         </section>
         <section className="space-y-4">
           <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-            <h2 className="mb-1 text-center text-6xl font-semibold text-white">{letter}</h2>
-            <p className="mb-3 text-center text-sm text-slate-400">{target.motion ? 'Motion letter: self-graded' : 'Sign this letter'}</p>
+            <h2 className="mb-1 text-center text-6xl font-semibold text-white">{target.label}</h2>
+            <p className="mb-3 text-center text-sm text-slate-400">{target.motion ? 'Self-graded: compare with the reference' : 'Sign this and check it'}</p>
             {showRef || current ? (
               <>
-                <ReferenceMedia letter={letter} />
+                <ReferenceMedia sign={target} />
                 <p className="mt-3 text-sm text-slate-200">{target.description}</p>
               </>
             ) : (
@@ -205,7 +205,7 @@ export function SessionView({ kind }: { kind: Kind }) {
                 </p>
                 <p className="mb-3 text-sm text-slate-300">{current.message}</p>
                 <button type="button" onClick={next} className="rounded-md bg-cyan-600 px-4 py-2 text-sm font-medium text-white hover:bg-cyan-500">
-                  {index + 1 >= queue.length ? 'Finish' : 'Next letter'}
+                  {index + 1 >= queue.length ? 'Finish' : 'Next sign'}
                 </button>
               </div>
             ) : target.motion ? (
