@@ -2,6 +2,8 @@
 
 Learn ASL fingerspelling with your webcam. Hand tracking and scoring run in your browser, so your video never leaves your device.
 
+![The Practice page: webcam panel, reference image and tips for the letter A, and the sign picker with Alphabet, Numbers, Family and Time of Day tabs](docs/screenshot.png)
+
 ## Features
 
 - Practice all 26 letters with live feedback (J and Z are motion letters, so you grade yourself)
