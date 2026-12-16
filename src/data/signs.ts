@@ -34,12 +34,12 @@ function fromDefs(category: Exclude<CategoryId, 'alphabet'>, defs: SignDef[]): S
     // Signs are self-graded unless their data file says the camera can score them.
     motion: !d.scored,
     category,
-    refBase: `/references/${category}/${d.slug}`,
+    refBase: `${import.meta.env.BASE_URL}references/${category}/${d.slug}`,
     frames: d.frames,
   }))
 }
 
-const ALPHABET: Sign[] = ALL_LETTERS.map((l) => ({ ...l, category: 'alphabet', refBase: `/references/${l.letter}` }))
+const ALPHABET: Sign[] = ALL_LETTERS.map((l) => ({ ...l, category: 'alphabet', refBase: `${import.meta.env.BASE_URL}references/${l.letter}` }))
 
 /** Display order of the index. To add a category: add its id above, a data file, and an entry here. */
 export const CATEGORIES: Category[] = [

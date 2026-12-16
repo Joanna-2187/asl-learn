@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config'
 
 // https://vite.dev/config/
 export default defineConfig({
+  base: process.env.GITHUB_PAGES ? '/asl-learn/' : '/',
   plugins: [react(), tailwindcss()],
   test: {
     environment: 'node',

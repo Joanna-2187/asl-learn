@@ -85,7 +85,7 @@ function secondaryFor(sign: Sign) {
   const lineBase = sign.refBase.replace(`/${sign.category}/`, `/${sign.category}/line/`)
   switch (sign.category) {
     case 'alphabet':
-      return { src: `/references/secondary/${sign.letter}.gif`, bg: 'bg-black', caption: 'Animated example · asl.gs (Dr. Bill Vicars)', alt: `Animated fingerspelling of ${sign.label}` }
+      return { src: `${import.meta.env.BASE_URL}references/secondary/${sign.letter}.gif`, bg: 'bg-black', caption: 'Animated example · asl.gs (Dr. Bill Vicars)', alt: `Animated fingerspelling of ${sign.label}` }
     case 'numbers':
       return { src: `${lineBase}.png`, bg: 'bg-white p-2', caption: 'Black-and-white drawing · EnchantedLearning.com', alt: `Line drawing of ASL ${sign.label}` }
     case 'family':
