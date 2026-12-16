@@ -74,4 +74,6 @@ export interface SignDef {
   palmTip?: string
   /** True when the camera can score this sign. Everything else is self-graded. */
   scored?: boolean
+  /** Number of photo frames in public/references/<category>/frames/<slug>/1.jpg..N.jpg, played as a loop. */
+  frames?: number
 }

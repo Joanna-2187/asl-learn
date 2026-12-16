@@ -1,22 +1,53 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import type { Sign } from '../data/signs.ts'
+
+const FRAME_MS = 600
+
+/** Loops photo frames (frames/<slug>/1.jpg..N.jpg). All frames stay mounted so the loop doesn't flicker while loading. */
+function FrameLoop({ sign, count, flipStyle, onMissing }: { sign: Sign; count: number; flipStyle?: CSSProperties; onMissing?: () => void }) {
+  const [frame, setFrame] = useState(0)
+  const dir = sign.refBase.replace(`/${sign.category}/`, `/${sign.category}/frames/`)
+
+  useEffect(() => {
+    if (count < 2) return
+    const id = setInterval(() => setFrame((f) => (f + 1) % count), FRAME_MS)
+    return () => clearInterval(id)
+  }, [count])
+
+  return (
+    <div className="relative h-48 w-full overflow-hidden rounded-lg border border-slate-700 bg-slate-900">
+      {Array.from({ length: count }, (_, i) => (
+        <img
+          key={i}
+          src={`${dir}/${i + 1}.jpg`}
+          alt={i === frame ? `ASL reference for ${sign.label}, frame ${i + 1} of ${count}` : ''}
+          className={`absolute inset-0 h-full w-full object-contain ${i === frame ? '' : 'invisible'}`}
+          style={flipStyle}
+          onError={i === 0 ? onMissing : undefined}
+        />
+      ))}
+    </div>
+  )
+}
 
 function PrimaryMedia({ sign, mirrored, onMissing }: { sign: Sign; mirrored: boolean; onMissing?: () => void }) {
   const flipStyle = mirrored ? { transform: 'scaleX(-1)' } : undefined
   const [imageError, setImageError] = useState(false)
-  const [imageExt, setImageExt] = useState<'svg' | 'png'>('png')
   const [videoError, setVideoError] = useState(false)
   const base = sign.refBase
 
-
+  if (sign.frames) {
+    return <FrameLoop sign={sign} count={sign.frames} flipStyle={flipStyle} onMissing={onMissing} />
+  }
   if (!imageError) {
     return (
       <img
-        src={`${base}.${imageExt}`}
+        src={`${base}.png`}
         alt={`ASL reference for ${sign.label}`}
-        className={`h-48 w-full rounded-lg border border-slate-700 object-contain ${imageExt === 'svg' ? 'bg-white p-2' : 'bg-slate-900'}`}
+        className="h-48 w-full rounded-lg border border-slate-700 bg-slate-900 object-contain"
         style={flipStyle}
-        onError={() => (imageExt === 'svg' ? setImageExt('png') : setImageError(true))}
+        onError={() => setImageError(true)}
       />
     )
   }
@@ -49,25 +80,34 @@ export function ReferenceMedia({ sign }: { sign: Sign }) {
   return <ReferenceSlider key={sign.letter} sign={sign} />
 }
 
+/** The extra slide per category: animated example for the alphabet, a black-and-white drawing for the rest. */
+function secondaryFor(sign: Sign) {
+  const lineBase = sign.refBase.replace(`/${sign.category}/`, `/${sign.category}/line/`)
+  switch (sign.category) {
+    case 'alphabet':
+      return { src: `/references/secondary/${sign.letter}.gif`, bg: 'bg-black', caption: 'Animated example · asl.gs (Dr. Bill Vicars)', alt: `Animated fingerspelling of ${sign.label}` }
+    case 'numbers':
+      return { src: `${lineBase}.png`, bg: 'bg-white p-2', caption: 'Black-and-white drawing · EnchantedLearning.com', alt: `Line drawing of ASL ${sign.label}` }
+    case 'family':
+    case 'daytime':
+      return { src: `${lineBase}.gif`, bg: 'bg-white p-2', caption: 'Black-and-white drawing · Lifeprint.com (Dr. Bill Vicars)', alt: `Line drawing of ASL ${sign.label}` }
+  }
+}
+
 function ReferenceSlider({ sign }: { sign: Sign }) {
-  // Extra slide: the animated example (asl.gs) for the alphabet, a black-and-white drawing for numbers.
-  // A missing file (10 has no drawing) just hides the slide.
-  const secondary = sign.category === 'alphabet'
-    ? { src: `/references/secondary/${sign.letter}.gif`, bg: 'bg-black', caption: 'Animated example · asl.gs (Dr. Bill Vicars)', alt: `Animated fingerspelling of ${sign.label}` }
-    : sign.category === 'numbers'
-      ? { src: `${sign.refBase.replace('/numbers/', '/numbers/line/')}.png`, bg: 'bg-white p-2', caption: 'Black-and-white drawing · EnchantedLearning.com', alt: `Line drawing of ASL ${sign.label}` }
-      : null
-  const [gifError, setGifError] = useState(secondary === null)
-  // Numbers lead with the drawing; the photo follows and is dropped if it doesn't exist (0 has none).
-  const drawingFirst = sign.category === 'numbers'
+  // A missing file just hides its slide (e.g. number 10 has no drawing, noon has nothing yet).
+  const secondary = secondaryFor(sign)
+  const [gifError, setGifError] = useState(false)
+  // Outside the alphabet the drawing leads; the photo follows and is dropped if it doesn't exist.
+  const drawingFirst = sign.category !== 'alphabet'
   const [primaryMissing, setPrimaryMissing] = useState(false)
   const [index, setIndex] = useState(0)
   const [mirrored, setMirrored] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
-  const showPrimary = !(drawingFirst && primaryMissing)
-  const showSecondary = !gifError && secondary !== null
+  // Keep the primary slide when there's no drawing either, so its "no media" message still shows.
+  const showSecondary = !gifError
+  const showPrimary = !(drawingFirst && primaryMissing && showSecondary)
   const slides = Number(showPrimary) + Number(showSecondary)
-
 
   const goTo = (i: number) => {
     const el = scroller.current
@@ -102,7 +142,7 @@ function ReferenceSlider({ sign }: { sign: Sign }) {
             <PrimaryMedia sign={sign} mirrored={mirrored} onMissing={drawingFirst ? () => setPrimaryMissing(true) : undefined} />
           </div>
         )}
-        {showSecondary && secondary && (
+        {showSecondary && (
           <figure className={`w-full shrink-0 snap-center ${drawingFirst ? 'order-1' : ''}`}>
             <img
               src={secondary.src}

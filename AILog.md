@@ -39,3 +39,11 @@ Record of changes made with Claude Code.
   - 10: thumbs-up (fingers curled, thumb out) plus a twist; the thumb direction must swing at least 30 degrees within 1.5 seconds (`createTenScorer`).
 - **Tests:** `numberScore.test.ts` uses real hand landmarks taken from the reference photos (`numberFixtures.json`). Each number passes its own photo and fails every other number's.
 - **Not verified:** thresholds come from one photo per number, and 10's twist from a simulated rotation. Nothing was tried with a live camera or other hands, so expect to tune the constants at the top of `numberScore.ts`.
+
+## 7. Family and Time of Day
+
+- **How2Sign (rejected):** sentence-level clips only (no per-word timestamps), 31 GB minimum download, research-only licence.
+- **Cards:** `src/data/family.ts` (mom, dad, brother, sister, baby, aunt, uncle, grandpa, grandma) and `src/data/daytime.ts` (morning, noon, afternoon, night/evening, midnight), each with a description and handshape/palm tips. All self-graded. The "Daytime" tab is now labelled "Time of Day".
+- **Reference drawings:** supplied Lifeprint black-and-white GIFs in `public/references/<category>/line/`, shown as the first slide (as numbers do). Afternoon's drawing is a best guess; one arrowed variant of it was left out. Noon and midnight have none yet.
+- **Photo loops:** Lifeprint (Dr. Bill Vicars) video frames from a local `lifeprint-static/signjpegs` folder, resized to 360 px max (JPEG q85, 24-52 KB per sign) into `public/references/<category>/frames/<slug>/N.jpg`, played on a 600 ms loop when the data file sets `frames: N`. Every sign has one except Noon, which has no frames in that folder. Morning mixes two clips (arm flat, then raised), so the background shifts slightly.
+- Check Lifeprint's terms before sharing the app publicly.

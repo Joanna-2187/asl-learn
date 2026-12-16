@@ -11,6 +11,8 @@ export interface Sign extends LetterTarget {
   category: CategoryId
   /** URL prefix (no extension) of this sign's reference media. */
   refBase: string
+  /** Photo frames played as a loop (see SignDef.frames). */
+  frames?: number
 }
 
 export interface Category {
@@ -33,6 +35,7 @@ function fromDefs(category: Exclude<CategoryId, 'alphabet'>, defs: SignDef[]): S
     motion: !d.scored,
     category,
     refBase: `/references/${category}/${d.slug}`,
+    frames: d.frames,
   }))
 }
 
@@ -43,7 +46,7 @@ export const CATEGORIES: Category[] = [
   { id: 'alphabet', label: 'Alphabet', blurb: 'Fingerspelling, A to Z. Camera-scored except J and Z.', gridClass: 'grid-cols-6 sm:grid-cols-8', signs: ALPHABET },
   { id: 'numbers', label: 'Numbers', blurb: 'Counting signs. Self-graded against the reference.', gridClass: 'grid-cols-4 sm:grid-cols-6', signs: fromDefs('numbers', NUMBER_SIGNS) },
   { id: 'family', label: 'Family', blurb: 'Family members. Self-graded against the reference.', gridClass: 'grid-cols-2 sm:grid-cols-3', signs: fromDefs('family', FAMILY_SIGNS) },
-  { id: 'daytime', label: 'Daytime', blurb: 'Times of day. Self-graded against the reference.', gridClass: 'grid-cols-2 sm:grid-cols-3', signs: fromDefs('daytime', DAYTIME_SIGNS) },
+  { id: 'daytime', label: 'Time of Day', blurb: 'Times of day. Self-graded against the reference.', gridClass: 'grid-cols-2 sm:grid-cols-3', signs: fromDefs('daytime', DAYTIME_SIGNS) },
 ]
 
 export const CATEGORIES_BY_ID = Object.fromEntries(CATEGORIES.map((c) => [c.id, c])) as Record<CategoryId, Category>
